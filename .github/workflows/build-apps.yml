@@ -96,7 +96,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.label }}
-    if: github.ref != 'refs/heads/feat/quiz-plus'
           path: |
             dist/*.exe
             dist/*.dmg
