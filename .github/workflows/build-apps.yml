@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     tags: ['v*']
+    branches: ['feat/tyk-v3']
 
 permissions:
   contents: write
@@ -11,6 +12,7 @@ permissions:
 jobs:
   android:
     name: Android (APK + AAB)
+    if: github.ref != 'refs/heads/feat/tyk-v3'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -49,8 +51,48 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: android, path: out/* }
 
+  ios_preview:
+    name: iPhone Preview IPA (سريع)
+    if: github.ref == 'refs/heads/feat/tyk-v3'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm run prepare-web
+      - name: Build Preview IPA (from official v1.0.4 Capacitor iOS shell)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p ipa_work out
+          gh release download v1.0.4 --pattern 'Ikhtabir-unsigned.ipa' --dir ipa_work
+          unzip -q ipa_work/Ikhtabir-unsigned.ipa -d ipa_work/unpack
+          cp www/index.html ipa_work/unpack/Payload/App.app/public/index.html
+          python3 -c "
+          import plistlib
+          p = 'ipa_work/unpack/Payload/App.app/Info.plist'
+          with open(p, 'rb') as f: pl = plistlib.load(f)
+          pl['CFBundleShortVersionString'] = '3.0.0'
+          pl['CFBundleVersion'] = '6'
+          with open(p, 'wb') as f: plistlib.dump(pl, f, fmt=plistlib.FMT_BINARY)
+          "
+          (cd ipa_work/unpack && zip -qry ../../out/Ikhtabir-3.0.0-unsigned.ipa Payload)
+          ls -lh out/Ikhtabir-3.0.0-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with: { name: ios-preview, path: out/* }
+      - name: نشر نسخة IPA التجريبية
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: preview-3.0.0
+          target_commitish: ${{ github.sha }}
+          name: اختبر معلوماتك 3 — نسخة تجربة IPA (V3.0.0)
+          prerelease: true
+          body: "نسخة تجريبية جاهزة تشمل الأقسام الكلاسيكية (1 و 2 دون تعديل) + القسم الثالث الجديد كليًا «اختبر معلوماتك 3» بعوالم حديثة وبوابات ومفاتيح و398 سؤالًا ومسابقات ثقافية."
+          files: out/Ikhtabir-3.0.0-unsigned.ipa
+
   ios:
-    name: iPhone (IPA غير موقّع)
+    name: iPhone (IPA غير موقّع - Xcode)
+    if: github.ref != 'refs/heads/feat/tyk-v3'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -65,15 +107,16 @@ jobs:
         run: |
           xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -archivePath build/App.xcarchive archive \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGNING_IDENTITY="" MARKETING_VERSION=3.0.0 CURRENT_PROJECT_VERSION=6
           mkdir -p Payload out
           cp -R build/App.xcarchive/Products/Applications/App.app Payload/
-          zip -qr out/Ikhtabir-unsigned.ipa Payload
+          zip -qr out/Ikhtabir-3.0.0-unsigned.ipa Payload
       - uses: actions/upload-artifact@v4
         with: { name: ios, path: out/* }
 
   desktop:
     name: ${{ matrix.label }}
+    if: github.ref != 'refs/heads/feat/tyk-v3'
     strategy:
       fail-fast: false
       matrix:
