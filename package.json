@@ -1,14 +1,14 @@
 {
   "name": "ikhtabir-maalomatak",
   "productName": "Ikhtabir Maalomatak",
-  "version": "1.0.0",
-  "description": "اختبر معلوماتك ١ و٢ — لعبة المتاهة والأسئلة",
+  "version": "3.0.0",
+  "description": "اختبر معلوماتك ١ و٢ و٣ — الكلاسيكية + مغامرة المعرفة الحديثة",
   "author": "Random Selection",
   "license": "UNLICENSED",
   "private": true,
   "main": "electron/main.js",
   "scripts": {
-    "prepare-web": "node -e \"require('fs').mkdirSync('www',{recursive:true});require('fs').copyFileSync('index.html','www/index.html')\"",
+    "prepare-web": "node tools/prepare-web.js",
     "desktop": "npm run prepare-web && electron .",
     "dist:win": "npm run prepare-web && electron-builder --win",
     "dist:mac": "npm run prepare-web && electron-builder --mac"

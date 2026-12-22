@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     tags: ['v*']
+    branches: ['feat/tyk-v3']
 
 permissions:
   contents: write
@@ -11,6 +12,7 @@ permissions:
 jobs:
   android:
     name: Android (APK + AAB)
+    if: github.ref != 'refs/heads/feat/tyk-v3'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -65,15 +67,26 @@ jobs:
         run: |
           xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -archivePath build/App.xcarchive archive \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGNING_IDENTITY="" MARKETING_VERSION=3.0.0 CURRENT_PROJECT_VERSION=6
           mkdir -p Payload out
           cp -R build/App.xcarchive/Products/Applications/App.app Payload/
-          zip -qr out/Ikhtabir-unsigned.ipa Payload
+          zip -qr out/Ikhtabir-3.0.0-unsigned.ipa Payload
       - uses: actions/upload-artifact@v4
         with: { name: ios, path: out/* }
+      - name: نشر نسخة IPA التجريبية
+        if: github.ref == 'refs/heads/feat/tyk-v3'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v3.0.0-preview
+          target_commitish: ${{ github.sha }}
+          name: اختبر معلوماتك 3 — نسخة تجربة IPA (v3.0.0)
+          prerelease: true
+          body: "نسخة تجريبية تشمل الأقسام الكلاسيكية (1 و 2 دون تعديل) + القسم الثالث الجديد كليًا «اختبر معلوماتك 3» بعوالم حديثة وبوابات ومفاتيح و398 سؤالًا ومسابقات ثقافية."
+          files: out/Ikhtabir-3.0.0-unsigned.ipa
 
   desktop:
     name: ${{ matrix.label }}
+    if: github.ref != 'refs/heads/feat/tyk-v3'
     strategy:
       fail-fast: false
       matrix:
